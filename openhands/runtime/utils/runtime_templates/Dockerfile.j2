@@ -350,10 +350,12 @@ RUN chmod a+rwx /openhands/code/openhands/__init__.py && \
 # END: Build from versioned image
 # ================================================================
 {% if not build_from_scratch %}
+# The openhands env is owned by the openhands user; refresh it as that user so reused images keep that ownership.
+USER openhands
+RUN /openhands/bin/uv pip install --exclude-newer-package certifi=false --python /openhands/micromamba/envs/openhands/bin/python poetry==2.4.0 "certifi>=2026.10.19"
 USER root
-RUN /openhands/bin/uv pip install --exclude-newer-package certifi=false --python /openhands/micromamba/envs/openhands/bin/python poetry==2.4.0 "certifi>=2026.10.19" && \
-    # Ubuntu-family scratch builds link a global corepack here; reinstall it so reused images carry an aged copy.
-    if command -v node >/dev/null 2>&1 && [ "$(readlink /usr/local/bin/corepack)" = "$(dirname "$(command -v node)")/corepack" ]; then \
+# Ubuntu-family scratch builds link a global corepack here; reinstall it so reused images carry an aged copy.
+RUN if command -v node >/dev/null 2>&1 && [ "$(readlink /usr/local/bin/corepack)" = "$(dirname "$(command -v node)")/corepack" ]; then \
         npm install -g corepack --before="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" && corepack enable yarn; \
     fi
 {% endif %}
